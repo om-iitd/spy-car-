@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SPY CAR OS | Hand Gesture Control</title>
+  <style>
+    /* NOTE: External font import removed to prevent the "white screen" crash. 
+       All other custom CSS is preserved. */
+    
+    :root{
+      --primary:#00f0ff;
+      --secondary:#7b2ff7;
+      --accent:#ff2a6d;
+      --success:#00ff88;
+      --warning:#ffaa00;
+      --dark:#0a0e1a;
+      --darker:#050810;
+      --light:#e8f4ff;
+      --glass:rgba(10,20,40,0.7);
+      --glow:0 0 30px rgba(0,240,255,0.4);
+    }
+    
+    *{margin:0;padding:0;box-sizing:border-box}
+    
+    body{
+      font-family:'Rajdhani',sans-serif;
+      background:#000;
+      color:var(--light);
+      overflow-x:hidden;
+      min-height:100vh;
+    }
+    
+    /* Animated Grid Background */
+    .bg-grid{
+      position:fixed;
+      top:0;left:0;
+      width:100%;height:100%;
+      background-image:
+        linear-gradient(rgba(0,240,255,0.1) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,240,255,0.1) 1px, transparent 1px);
+      background-size:50px 50px;
+      animation:grid-move 20s linear infinite;
+      pointer-events:none;
+      z-index:0;
+    }
+    
+    @keyframes grid-move{
+      0%{transform:translate(0,0)}
+      100%{transform:translate(50px,50px)}
+    }
+    
+    .bg-glow{
+      position:fixed;
+      top:0;left:0;
+      width:100%;height:100%;
+      background:
+        radial-gradient(circle at 20% 30%, rgba(0,240,255,0.15) 0%, transparent 40%),
+        radial-gradient(circle at 80% 70%, rgba(123,47,247,0.15) 0%, transparent 40%),
+        radial-gradient(circle at 50% 50%, rgba(255,42,109,0.1) 0%, transparent 50%);
+      animation:glow-pulse 8s ease-in-out infinite;
+      pointer-events:none;
+      z-index:0;
+    }
+    
+    @keyframes glow-pulse{
+      0%,100%{opacity:0.5}
+      50%{opacity:1}
+    }
+    
+    /* Splash Screen */
+    #splash{
+      position:fixed;
+      top:0;left:0;
+      width:100%;height:100%;
+      background:linear-gradient(135deg,#000 0%,#0a0e1a 100%);
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      z-index:9999;
+      transition:opacity 1s;
+    }
+    
+    .splash-logo{
+      font-family:'Orbitron',sans-serif;
+      font-size:5rem;
+      font-weight:900;
+      background:linear-gradient(90deg,var(--primary),var(--secondary),var(--accent));
+      -webkit-background-clip:text;
+      -webkit-text-fill-color:transparent;
+      animation:logo-appear 2s ease-out;
+      text-shadow:var(--glow);
+      margin-bottom:1rem;
+    }
+    
+    .splash-subtitle{
+      font-size:1.5rem;
+      color:var(--primary);
+      text-transform:uppercase;
+      letter-spacing:8px;
+      opacity:0;
+      animation:subtitle-appear 1s ease-out 0.5s forwards;
+    }
+    
+    .splash-tagline{
+      font-size:1.1rem;
+      color:rgba(255,255,255,0.6);
+      margin-top:0.5rem;
+      letter-spacing:3px;
+      opacity:0;
+      animation:subtitle-appear 1s ease-out 1s forwards;
+    }
+    
+    @keyframes logo-appear{
+      0%{opacity:0;transform:scale(0.5) rotateY(180deg)}
+      100%{opacity:1;transform:scale(1) rotateY(0)}
+    }
+    
+    @keyframes subtitle-appear{
+      to{opacity:1}
+    }
+    
+    .splash-bar{
+      width:400px;
+      height:3px;
+      background:var(--glass);
+      border-radius:10px;
+      margin-top:3rem;
+      overflow:hidden;
+    }
+    
+    .splash-progress{
+      width:0%;
+      height:100%;
+      background:linear-gradient(90deg,var(--primary),var(--accent));
+      animation:load-bar 3s ease-in-out forwards;
+      box-shadow:0 0 20px var(--primary);
+    }
+    
+    @keyframes load-bar{
+      to{width:100%}
+    }
+    
+    /* Main Container */
+    #app{
+      opacity:0;
+      transition:opacity 1s;
+      position:relative;
+      z-index:1;
+    }
+    
+    .container{
+      max-width:1600px;
+      margin:0 auto;
+      padding:1.5rem;
+    }
+    
+    /* Header */
+    header{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      padding:1rem 2rem;
+      background:var(--glass);
+      backdrop-filter:blur(20px);
+      border:1px solid rgba(0,240,255,0.2);
+      border-radius:20px;
+      margin-bottom:2rem;
+    }
+    
+    .header-brand{
+      display:flex;
+      align-items:center;
+      gap:1rem;
+    }
+    
+    .brand-icon{
+      width:50px;
+      height:50px;
+      background:linear-gradient(135deg,var(--primary),var(--secondary));
+      border-radius:50%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:1.5rem;
+      box-shadow:0 0 20px var(--primary);
+      animation:icon-spin 10s linear infinite;
+    }
+    
+    @keyframes icon-spin{
+      from{transform:rotate(0deg)}
+      to{transform:rotate(360deg)}
+    }
+    
+    .brand-text h1{
+      font-family:'Orbitron',sans-serif;
+      font-size:1.8rem;
+      font-weight:900;
+      background:linear-gradient(90deg,var(--primary),var(--secondary));
+      -webkit-background-clip:text;
+      -webkit-text-fill-color:transparent;
+    }
+    
+    .brand-text p{
+      color:rgba(255,255,255,0.6);
+      font-size:0.85rem;
+      letter-spacing:2px;
+    }
+    
+    .header-stats{
+      display:flex;
+      gap:2rem;
+    }
+    
+    .stat-box{
+      text-align:center;
+    }
+    
+    .stat-value{
+      font-family:'Orbitron',monospace;
+      font-size:1.8rem;
+      font-weight:700;
+      color:var(--primary);
+      text-shadow:0 0 10px var(--primary);
+    }
+    
+    .stat-label{
+      font-size:0.75rem;
+      color:rgba(255,255,255,0.5);
+      text-transform:uppercase;
+      letter-spacing:1px;
+    }
+    
+    /* Dashboard Layout */
+    .dashboard{
+      display:grid;
+      grid-template-columns:250px 1fr 300px;
+      gap:1.5rem;
+      min-height:calc(100vh - 150px);
+    }
+    
+    /* Sidebar Navigation */
+    .sidebar{
+      background:var(--glass);
+      backdrop-filter:blur(20px);
+      border:1px solid rgba(0,240,255,0.2);
+      border-radius:20px;
+      padding:1.5rem;
+      height:fit-content;
+    }
+    
+    .nav-title{
+      font-size:0.75rem;
+      color:rgba(255,255,255,0.4);
+      text-transform:uppercase;
+      letter-spacing:2px;
+      margin-bottom:1rem;
+    }
+    
+    .nav-item{
+      display:flex;
+      align-items:center;
+      gap:0.75rem;
+      padding:1rem;
+      border-radius:12px;
+      cursor:pointer;
+      transition:all 0.3s;
+      margin-bottom:0.5rem;
+      border:1px solid transparent;
+    }
+    
+    .nav-item:hover{
+      background:rgba(0,240,255,0.1);
+      border-color:var(--primary);
+      transform:translateX(5px);
+    }
+    
+    .nav-item.active{
+      background:linear-gradient(135deg,var(--primary),var(--secondary));
+      box-shadow:0 0 20px rgba(0,240,255,0.3);
+    }
+    
+    .nav-icon{
+      font-size:1.3rem;
+    }
+    
+    .nav-label{
+      font-weight:600;
+      font-size:1rem;
+    }
+    
+    /* Main Content Area */
+    .main-content{
+      display:flex;
+      flex-direction:column;
+      gap:1.5rem;
+    }
+    
+    .page{
+      display:none;
+      animation:page-fade 0.5s;
+    }
+    
+    .page.active{
+      display:block;
+    }
+    
+    @keyframes page-fade{
+      from{opacity:0;transform:translateY(20px)}
+      to{opacity:1;transform:translateY(0)}
+    }
+    
+    /* Control Panel */
+    .control-panel{
+      background:var(--glass);
+      backdrop-filter:blur(20px);
+      border:1px solid rgba(0,240,255,0.2);
+      border-radius:20px;
+      padding:2rem;
+    }
+    
+    .panel-header{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-bottom:2rem;
+    }
+    
+    .panel-title{
+      font-size:1.5rem;
+      font-weight:700;
+      color:var(--primary);
+    }
+    
+    .control-grid{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:1rem;
+      max-width:400px;
+      margin:0 auto 2rem;
+    }
+    
+    .ctrl-btn{
+      aspect-ratio:1;
+      background:linear-gradient(135deg,rgba(0,240,255,0.1),rgba(123,47,247,0.1));
+      border:2px solid rgba(0,240,255,0.3);
+      border-radius:15px;
+      color:var(--light);
+      font-size:2rem;
+      cursor:pointer;
+      transition:all 0.2s;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      position:relative;
+      overflow:hidden;
+    }
+    
+    .ctrl-btn::before{
+      content:'';
+      position:absolute;
+      inset:0;
+      background:radial-gradient(circle,rgba(0,240,255,0.3),transparent);
+      opacity:0;
+      transition:opacity 0.3s;
+    }
+    
+    .ctrl-btn:hover::before{
+      opacity:1;
+    }
+    
+    .ctrl-btn:hover{
+      border-color:var(--primary);
+      box-shadow:0 0 30px rgba(0,240,255,0.5);
+      transform:translateY(-3px);
+    }
+    
+    .ctrl-btn:active{
+      transform:scale(0.95);
+      background:linear-gradient(135deg,var(--primary),var(--secondary));
+      box-shadow:0 0 40px var(--primary),inset 0 0 30px rgba(0,240,255,0.3);
+    }
+    
+    .settings-row{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:2rem;
+    }
+    
+    .slider-box{
+      background:rgba(0,240,255,0.05);
+      border:1px solid rgba(0,240,255,0.2);
+      border-radius:15px;
+      padding:1.5rem;
+    }
+    
+    .slider-header{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-bottom:1rem;
+    }
+    
+    .slider-label{
+      font-size:1.1rem;
+      font-weight:600;
+    }
+    
+    .slider-value{
+      font-family:'Orbitron',monospace;
+      font-size:1.5rem;
+      font-weight:700;
+      color:var(--accent);
+    }
+    
+    .slider{
+      width:100%;
+      height:6px;
+      border-radius:10px;
+      background:rgba(255,255,255,0.1);
+      outline:none;
+      -webkit-appearance:none;
+    }
+    
+    .slider::-webkit-slider-thumb{
+      -webkit-appearance:none;
+      width:20px;
+      height:20px;
+      border-radius:50%;
+      background:linear-gradient(135deg,var(--primary),var(--secondary));
+      cursor:pointer;
+      box-shadow:0 0 15px var(--primary);
+    }
+    
+    /* Hand Gesture Panel */
+    .gesture-panel{
+      background:linear-gradient(135deg,rgba(0,240,255,0.1),rgba(123,47,247,0.1));
+      border:2px solid rgba(0,240,255,0.3);
+      border-radius:20px;
+      padding:2rem;
+      margin-top:2rem;
+    }
+    
+    .gesture-header{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-bottom:1.5rem;
+    }
+    
+    .gesture-title{
+      font-size:1.3rem;
+      font-weight:700;
+      color:var(--primary);
+    }
+    
+    .gesture-toggle{
+      padding:0.75rem 1.5rem;
+      background:linear-gradient(135deg,var(--success),var(--primary));
+      border:none;
+      border-radius:10px;
+      color:white;
+      font-weight:700;
+      cursor:pointer;
+      transition:all 0.3s;
+      box-shadow:0 0 20px rgba(0,255,136,0.3);
+    }
+    
+    .gesture-toggle:hover{
+      transform:scale(1.05);
+      box-shadow:0 0 30px rgba(0,255,136,0.5);
+    }
+    
+    .gesture-toggle.active{
+      background:linear-gradient(135deg,var(--accent),var(--warning));
+      box-shadow:0 0 20px rgba(255,42,109,0.3);
+    }
+    
+    .gesture-content{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:2rem;
+    }
+    
+    .video-container{
+      position:relative;
+      background:#000;
+      border-radius:15px;
+      overflow:hidden;
+      border:2px solid rgba(0,240,255,0.3);
+    }
+    
+    #videoElement{
+      width:100%;
+      height:auto;
+      display:block;
+      transform:scaleX(-1);
+    }
+    
+    #canvasElement{
+      position:absolute;
+      top:0;
+      left:0;
+      width:100%;
+      height:100%;
+      transform:scaleX(-1);
+    }
+    
+    .gesture-info{
+      display:flex;
+      flex-direction:column;
+      gap:1rem;
+    }
+    
+    .gesture-card{
+      background:rgba(0,240,255,0.05);
+      border:1px solid rgba(0,240,255,0.2);
+      border-radius:12px;
+      padding:1.5rem;
+    }
+    
+    .gesture-card-title{
+      font-size:1.1rem;
+      font-weight:700;
+      color:var(--primary);
+      margin-bottom:0.5rem;
+    }
+    
+    .gesture-card-value{
+      font-family:'Orbitron',monospace;
+      font-size:1.8rem;
+      font-weight:700;
+      color:var(--success);
+      text-shadow:0 0 10px var(--success);
+    }
+    
+    .gesture-list{
+      list-style:none;
+      padding:0;
+    }
+    
+    .gesture-list li{
+      padding:0.75rem;
+      background:rgba(0,240,255,0.05);
+      border-radius:8px;
+      margin-bottom:0.5rem;
+      display:flex;
+      align-items:center;
+      gap:1rem;
+    }
+    
+    .gesture-emoji{
+      font-size:1.5rem;
+    }
+    
+    .gesture-desc{
+      flex:1;
+    }
+    
+    .gesture-name{
+      font-weight:700;
+      color:var(--primary);
+    }
+    
+    .gesture-action{
+      font-size:0.85rem;
+      color:rgba(255,255,255,0.6);
+    }
+    
+    /* Voice Command Panel */
+    .voice-panel{
+      background:linear-gradient(135deg,rgba(255,42,109,0.1),rgba(123,47,247,0.1));
+      border:1px solid rgba(255,42,109,0.3);
+      border-radius:15px;
+      padding:2rem;
+      text-align:center;
+      margin-top:2rem;
+    }
+    
+    .voice-btn{
+      width:80px;
+      height:80px;
+      border-radius:50%;
+      background:linear-gradient(135deg,var(--accent),var(--secondary));
+      border:none;
+      color:white;
+      font-size:2rem;
+      cursor:pointer;
+      box-shadow:0 0 30px var(--accent);
+      transition:all 0.3s;
+      margin-bottom:1rem;
+    }
+    
+    .voice-btn:hover{
+      transform:scale(1.1);
+      box-shadow:0 0 50px var(--accent);
+    }
+    
+    .voice-btn.listening{
+      animation:voice-pulse 1s infinite;
+    }
+    
+    @keyframes voice-pulse{
+      0%,100%{transform:scale(1);box-shadow:0 0 30px var(--accent)}
+      50%{transform:scale(1.15);box-shadow:0 0 60px var(--accent)}
+    }
+    
+    .voice-status{
+      font-size:1rem;
+      color:var(--accent);
+      font-weight:600;
+    }
+    
+    .voice-command{
+      margin-top:1rem;
+      font-family:'Orbitron',monospace;
+      font-size:1.2rem;
+      color:var(--primary);
+      min-height:30px;
+    }
+    
+    /* Team Grid */
+    .team-grid{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:1.5rem;
+    }
+    
+    .team-card{
+      background:var(--glass);
+      backdrop-filter:blur(20px);
+      border:1px solid rgba(0,240,255,0.2);
+      border-radius:20px;
+      padding:2rem;
+      text-align:center;
+      transition:all 0.3s;
+    }
+    
+    .team-card:hover{
+      transform:translateY(-10px);
+      border-color:var(--primary);
+      box-shadow:0 10px 40px rgba(0,240,255,0.3);
+    }
+    
+    .team-avatar{
+      width:90px;
+      height:90px;
+      border-radius:50%;
+      background:linear-gradient(135deg,var(--primary),var(--secondary));
+      margin:0 auto 1rem;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:2.5rem;
+      box-shadow:0 0 30px rgba(0,240,255,0.5);
+    }
+    
+    .team-name{
+      font-size:1.3rem;
+      font-weight:700;
+      color:var(--primary);
+      margin-bottom:0.3rem;
+    }
+    
+    .team-role{
+      color:rgba(255,255,255,0.6);
+      font-size:0.9rem;
+      margin-bottom:1rem;
+    }
+    
+    .team-desc{
+      color:rgba(255,255,255,0.7);
+      font-size:0.9rem;
+      line-height:1.8;
+    }
+    
+    /* Gratitude Cards */
+    .gratitude-card{
+      background:var(--glass);
+      backdrop-filter:blur(20px);
+      border:1px solid rgba(0,240,255,0.2);
+      border-radius:20px;
+      padding:2rem;
+      margin-bottom:1.5rem;
+    }
+    
+    .grat-title{
+      font-size:1.5rem;
+      font-weight:700;
+      color:var(--primary);
+      margin-bottom:0.5rem;
+    }
+    
+    .grat-subtitle{
+      color:rgba(255,255,255,0.5);
+      margin-bottom:1rem;
+    }
+    
+    .grat-message{
+      color:var(--light);
+      line-height:1.8;
+      font-size:1rem;
+    }
+    
+    /* Right Sidebar - Analytics */
+    .analytics-panel{
+      background:var(--glass);
+      backdrop-filter:blur(20px);
+      border:1px solid rgba(0,240,255,0.2);
+      border-radius:20px;
+      padding:1.5rem;
+      height:fit-content;
+    }
+    
+    .analytics-title{
+      font-size:1.2rem;
+      font-weight:700;
+      color:var(--primary);
+      margin-bottom:1.5rem;
+    }
+    
+    .metric-card{
+      background:rgba(0,240,255,0.05);
+      border:1px solid rgba(0,240,255,0.2);
+      border-radius:12px;
+      padding:1rem;
+      margin-bottom:1rem;
+    }
+    
+    .metric-label{
+      font-size:0.85rem;
+      color:rgba(255,255,255,0.6);
+      margin-bottom:0.5rem;
+    }
+    
+    .metric-value{
+      font-family:'Orbitron',monospace;
+      font-size:1.5rem;
+      font-weight:700;
+      color:var(--success);
+    }
+    
+    .status-indicator{
+      display:flex;
+      align-items:center;
+      gap:0.5rem;
+      margin-top:0.5rem;
+    }
+    
+    .status-dot{
+      width:8px;
+      height:8px;
+      border-radius:50%;
+      background:var(--success);
+      box-shadow:0 0 10px var(--success);
+      animation:dot-blink 2s infinite;
+    }
+    
+    @keyframes dot-blink{
+      0%,100%{opacity:1}
+      50%{opacity:0.3}
+    }
+    
+    .status-text{
+      font-size:0.85rem;
+      color:rgba(255,255,255,0.7);
+    }
+    
+    /* Responsive */
+    @media(max-width:1200px){
+      .dashboard{
+        grid-template-columns:1fr;
+      }
+      .sidebar,.analytics-panel{
+        display:none;
+      }
+      .team-grid{
+        grid-template-columns:repeat(2,1fr);
+      }
+      .gesture-content{
+        grid-template-columns:1fr;
+      }
+    }
+    
+    @media(max-width:768px){
+      .splash-logo{font-size:3rem}
+      .header-stats{display:none}
+      .control-grid{max-width:300px;gap:0.75rem}
+      .settings-row{grid-template-columns:1fr}
+      .team-grid{grid-template-columns:1fr}
+      .gesture-content{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="bg-glow"></div>
+  
+  <div id="splash">
+    <div class="splash-logo">🚗 SPY CAR</div>
+    <div class="splash-subtitle">HAND GESTURE CONTROL</div>
+    <div class="splash-tagline">Innovation Showcase</div>
+    <div class="splash-bar"><div class="splash-progress"></div></div>
+  </div>
+  
+  <div id="app">
+    <div class="container">
+      <header>
+        <div class="header-brand">
+          <div class="brand-icon">🚗</div>
+          <div class="brand-text">
+            <h1>SPY CAR OS</h1>
+            <p>HAND GESTURE CONTROL</p>
+          </div>
+        </div>
+        <div class="header-stats">
+          <div class="stat-box">
+            <div class="stat-value" id="uptime">00:00:00</div>
+            <div class="stat-label">Uptime</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-value">ONLINE</div>
+            <div class="stat-label">Status</div>
+          </div>
+        </div>
+      </header>
+      
+      <div class="dashboard">
+        <aside class="sidebar">
+          <div class="nav-title">Navigation</div>
+          <div class="nav-item active" onclick="showPage('gesture')">
+            <span class="nav-icon">✋</span>
+            <span class="nav-label">Hand Gesture</span>
+          </div>
+          <div class="nav-item" onclick="showPage('control')">
+            <span class="nav-icon">🎮</span>
+            <span class="nav-label">Manual Control</span>
+          </div>
+          <div class="nav-item" onclick="showPage('team')">
+            <span class="nav-icon">👥</span>
+            <span class="nav-label">Our Team</span>
+          </div>
+          <div class="nav-item" onclick="showPage('gratitude')">
+            <span class="nav-icon">🙏</span>
+            <span class="nav-label">Gratitude</span>
+          </div>
+        </aside>
+        
+        <main class="main-content">
+          <div id="page-gesture" class="page active">
+            <div class="control-panel">
+              <div class="gesture-header">
+                <div class="gesture-title">✋ Hand Gesture Control</div>
+                <button class="gesture-toggle" id="gestureToggle" onclick="toggleGesture()">
+                  START CAMERA
+                </button>
+              </div>
+              
+              <div class="gesture-content">
+                <div class="video-container">
+                  <video id="videoElement" autoplay playsinline></video>
+                  <canvas id="canvasElement"></canvas>
+                </div>
+                
+                <div class="gesture-info">
+                  <div class="gesture-card">
+                    <div class="gesture-card-title">Current Gesture</div>
+                    <div class="gesture-card-value" id="currentGesture">NONE</div>
+                  </div>
+                  
+                  <div class="gesture-card">
+                    <div class="gesture-card-title">Gestures Detected</div>
+                    <div class="gesture-card-value" id="gestureCount">0</div>
+                  </div>
+                  
+                  <div class="gesture-card" style="padding:1rem">
+                    <div class="gesture-card-title" style="margin-bottom:1rem">Available Gestures</div>
+                    <ul class="gesture-list">
+                      <li>
+                        <span class="gesture-emoji">👆</span>
+                        <div class="gesture-desc">
+                          <div class="gesture-name">ONE FINGER UP</div>
+                          <div class="gesture-action">Move Forward</div>
+                        </div>
+                      </li>
+                      <li>
+                        <span class="gesture-emoji">✌️</span>
+                        <div class="gesture-desc">
+                          <div class="gesture-name">TWO FINGERS UP</div>
+                          <div class="gesture-action">Move Backward</div>
+                        </div>
+                      </li>
+                      <li>
+                        <span class="gesture-emoji">👈</span>
+                        <div class="gesture-desc">
+                          <div class="gesture-name">THUMB LEFT</div>
+                          <div class="gesture-action">Turn Left</div>
+                        </div>
+                      </li>
+                      <li>
+                        <span class="gesture-emoji">👉</span>
+                        <div class="gesture-desc">
+                          <div class="gesture-name">THUMB RIGHT</div>
+                          <div class="gesture-action">Turn Right</div>
+                        </div>
+                      </li>
+                      <li>
+                        <span class="gesture-emoji">✊</span>
+                        <div class="gesture-desc">
+                          <div class="gesture-name">CLOSED FIST</div>
+                          <div class="gesture-action">STOP</div>
+                        </div>
+                      </li>
+                      <li>
+                        <span class="gesture-emoji">🖐️</span>
+                        <div class="gesture-desc">
+                          <div class="gesture-name">OPEN PALM</div>
+                          <div class="gesture-action">Lights ON/OFF</div>
+                        </div>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="voice-panel">
+                <button class="voice-btn" id="voiceBtn" onclick="toggleVoice()">🎤</button>
+                <div class="voice-status" id="voiceStatus">Voice Command Ready</div>
+                <div class="voice-command" id="voiceCommand"></div>
+              </div>
+            </div>
+          </div>
+          
+          <div id="page-control" class="page">
+            <div class="control-panel">
+              <div class="panel-header">
+                <div class="panel-title">🎮 Movement Control</div>
+              </div>
+              
+              <div class="control-grid">
+                <div></div>
+                <button class="ctrl-btn" onpointerdown="sendMove(1)" onpointerup="sendMove(0)">↑</button>
+                <div></div>
+                <button class="ctrl-btn" onpointerdown="sendMove(3)" onpointerup="sendMove(0)">←</button>
+                <button class="ctrl-btn" onpointerdown="sendMove(0)" onpointerup="sendMove(0)">■</button>
+                <button class="ctrl-btn" onpointerdown="sendMove(4)" onpointerup="sendMove(0)">→</button>
+                <div></div>
+                <button class="ctrl-btn" onpointerdown="sendMove(2)" onpointerup="sendMove(0)">↓</button>
+                <div></div>
+              </div>
+              
+              <div class="settings-row">
+                <div class="slider-box">
+                  <div class="slider-header">
+                    <span class="slider-label">⚡ Motor Speed</span>
+                    <span class="slider-value" id="speed-display">180</span>
+                  </div>
+                  <input type="range" class="slider" min="0" max="255" value="180" oninput="updateSpeed(this.value)">
+                </div>
+                
+                <div class="slider-box">
+                  <div class="slider-header">
+                    <span class="slider-label">💡 Light Intensity</span>
+                    <span class="slider-value" id="light-display">0</span>
+                  </div>
+                  <input type="range" class="slider" min="0" max="255" value="0" oninput="updateLight(this.value)">
+                </div>
+              </div>
+              
+              <div class="voice-panel">
+                <button class="voice-btn" id="voiceBtn" onclick="toggleVoice()">🎤</button>
+                <div class="voice-status" id="voiceStatus">Voice Command Ready</div>
+                <div class="voice-command" id="voiceCommand"></div>
+              </div>
+            </div>
+          </div>
+          
+          <div id="page-team" class="page">
+            <div class="control-panel">
+              <div class="panel-header">
+                <div class="panel-title">👥 Meet Our Team</div>
+              </div>
+              
+              <div class="team-grid">
+                <div class="team-card">
+                  <div class="team-avatar">👨‍💻</div>
+                  <div class="team-name">Team Lead</div>
+                  <div class="team-role">Chief Developer</div>
+                  <div class="team-desc">Lead architect of Spy Car OS. Expert in embedded systems and IoT solutions.</div>
+                </div>
+                
+                <div class="team-card">
+                  <div class="team-avatar">🔧</div>
+                  <div class="team-name">Hardware Engineer</div>
+                  <div class="team-role">Circuit Designer</div>
+                  <div class="team-desc">Specialized in ESP32 integration and motor control systems.</div>
+                </div>
+                
+                <div class="team-card">
+                  <div class="team-avatar">🎨</div>
+                  <div class="team-name">UI/UX Designer</div>
+                  <div class="team-role">Interface Architect</div>
+                  <div class="team-desc">Designed the premium dashboard interface and user experience.</div>
+                </div>
+                
+                <div class="team-card">
+                  <div class="team-avatar">⚙️</div>
+                  <div class="team-name">Systems Engineer</div>
+                  <div class="team-role">Integration Specialist</div>
+                  <div class="team-desc">Responsible for real-time communication and WebSocket integration.</div>
+                </div>
+                
+                <div class="team-card">
+                  <div class="team-avatar">🧪</div>
+                  <div class="team-name">Testing Lead</div>
+                  <div class="team-role">Quality Assurance</div>
+                  <div class="team-desc">Ensures reliability and performance of all system components.</div>
+                </div>
+                
+                <div class="team-card">
+                  <div class="team-avatar">📡</div>
+                  <div class="team-name">Network Engineer</div>
+                  <div class="team-role">Connectivity Expert</div>
+                  <div class="team-desc">Optimized wireless communication and low-latency control protocols.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div id="page-gratitude" class="page">
+            <div class="control-panel">
+              <div class="panel-header">
+                <div class="panel-title">🙏 Words of Gratitude</div>
+              </div>
+              
+              <div class="gratitude-card">
+                <div class="grat-title">Dr. [Professor Name]</div>
+                <div class="grat-subtitle">Project Guide & Mentor</div>
+                <div class="grat-message">
+                  We extend our heartfelt gratitude to our respected professor for their invaluable guidance, continuous support, and unwavering belief in our vision. Their expert insights in embedded systems and IoT solutions have been instrumental in bringing this project to life. Thank you for inspiring us to push boundaries and innovate fearlessly.
+                </div>
+              </div>
+              
+              <div class="gratitude-card">
+                <div class="grat-title">Prof. [Director Name]</div>
+                <div class="grat-subtitle">Director & Visionary Leader</div>
+                <div class="grat-message">
+                  We are deeply grateful to our esteemed Director for fostering an environment of innovation and excellence. Your vision and leadership have provided us with the resources, encouragement, and platform to showcase our work at Techfest IIT Bombay. This achievement is a testament to your commitment to nurturing future technologists.
+                </div>
+              </div>
+              
+              <div class="gratitude-card">
+                <div class="grat-title">Special Thanks</div>
+                <div class="grat-subtitle">To Everyone Who Made This Possible</div>
+                <div class="grat-message">
+                  Our sincere appreciation to our institution, lab technicians, fellow students, and everyone who contributed to this project. Your support, feedback, and collaboration have been invaluable. This innovation showcase represents not just our effort, but the collective spirit of teamwork and determination.
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+        
+        <aside class="analytics-panel">
+          <div class="analytics-title">📈 Live Analytics</div>
+          
+          <div class="metric-card">
+            <div class="metric-label">Commands Sent</div>
+            <div class="metric-value" id="cmdCount">0</div>
+            </div>
+          
+          <div class="metric-card">
+            <div class="metric-label">Session Time</div>
+            <div class="metric-value" id="sessionTime" style="font-size:1.2rem">00:00</div>
+          </div>
+          
+          <div class="metric-card">
+            <div class="metric-label">Current Mode</div>
+            <div class="metric-value" style="font-size:1rem;color:var(--warning)" id="currentMode">STANDBY</div>
+          </div>
+          
+          <div class="metric-card">
+            <div class="metric-label">Gesture Status</div>
+            <div class="metric-value" style="font-size:1rem;color:var(--accent)" id="gestureStatus">INACTIVE</div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+    <script src="hands.js"></script>
+  <script src="camera_utils.js"></script>
+  <script src="drawing_utils.js"></script>
+
+  <script>
+    let ws;
+    let commandCount = 0;
+    let gestureCount = 0;
+    let isVoiceListening = false;
+    let recognition;
+    let gestureActive = false;
+    let hands;
+    let camera;
+    let lastGesture = '';
+    let lastGestureTime = 0;
+    let lightState = false;
+    
+    const video = document.getElementById('videoElement');
+    const canvas = document.getElementById('canvasElement');
+    const canvasCtx = canvas.getContext('2d');
+    
+    // WebSocket Connection (FIXED TO USE LOCAL IP 192.168.4.1)
+    function connectWS() {
+        // FIX 2: HARDCODED LOCAL IP (192.168.4.1) to fix motor failure
+        const ESP_LOCAL_IP = "192.168.4.1"; 
+        
+        // FIX 2: Force connection to the local IP address via ws:// protocol
+        const wsUrl = "ws://" + ESP_LOCAL_IP + "/CarInput";
+        
+        ws = new WebSocket(wsUrl);
+        ws.onopen = () => console.log("WebSocket Connected");
+        ws.onclose = () => {
+            console.log("WebSocket Disconnected. Attempting reconnect...");
+            setTimeout(connectWS, 2000);
+        };
+        ws.onerror = (e) => console.log("WebSocket error", e);
+    }
+    
+    function sendMove(v) { 
+      if(ws?.readyState === 1) {
+        ws.send("MoveCar," + v);
+        commandCount++;
+        document.getElementById('cmdCount').innerText = commandCount;
+        updateMode(v);
+      }
+    }
+    
+    function updateSpeed(v) { 
+      if(ws?.readyState === 1) ws.send("Speed," + v); 
+      document.getElementById('speed-display').innerText = v;
+    }
+    
+    function updateLight(v) { 
+      if(ws?.readyState === 1) ws.send("Light," + v); 
+      document.getElementById('light-display').innerText = v;
+    }
+    
+    function updateMode(v) {
+      const modeEl = document.getElementById('currentMode');
+      const modes = ['STOP', 'FORWARD', 'BACKWARD', 'LEFT', 'RIGHT'];
+      if(v >= 0 && v <= 4) modeEl.innerText = modes[v];
+    }
+    
+    window.addEventListener('pointerup', () => {
+      if(!gestureActive) sendMove(0);
+    });
+    
+    // Hand Gesture Recognition
+    function toggleGesture() {
+      const btn = document.getElementById('gestureToggle');
+      const statusEl = document.getElementById('gestureStatus');
+      
+      if(!gestureActive) {
+        startGestureRecognition();
+        btn.innerText = 'STOP CAMERA';
+        btn.classList.add('active');
+        statusEl.innerText = 'ACTIVE';
+        gestureActive = true;
+      } else {
+        stopGestureRecognition();
+        btn.innerText = 'START CAMERA';
+        btn.classList.remove('active');
+        statusEl.innerText = 'INACTIVE';
+        gestureActive = false;
+      }
+    }
+    
+    function startGestureRecognition() {
+        // *** FIX 3: Critical ML Asset Path Fix ***
+        hands = new Hands({
+            locateFile: (file) => {
+                // This forces the model's internal data to load from the CDN, not GitHub
+                return `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675464115/${file}`; 
+            }
+        });
+      
+      hands.setOptions({
+        maxNumHands: 1,
+        modelComplexity: 1,
+        minDetectionConfidence: 0.7,
+        minTrackingConfidence: 0.5
+      });
+      
+      hands.onResults(onHandResults);
+      
+      camera = new Camera(video, {
+        onFrame: async () => {
+          await hands.send({image: video});
+        },
+        width: 640,
+        height: 480
+      });
+      
+      camera.start();
+    }
+    
+    function stopGestureRecognition() {
+      if(camera) {
+        camera.stop();
+        camera = null;
+      }
+      if(hands) {
+        hands.close();
+        hands = null;
+      }
+      
+      const stream = video.srcObject;
+      if(stream) {
+        stream.getTracks().forEach(track => track.stop());
+        video.srcObject = null;
+      }
+      
+      canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
+      document.getElementById('currentGesture').innerText = 'NONE';
+      sendMove(0);
+    }
+    
+    function onHandResults(results) {
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      
+      canvasCtx.save();
+      canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+        for (const landmarks of results.multiHandLandmarks) {
+          drawConnectors(canvasCtx, landmarks, HAND_CONNECTIONS, {color: '#00f0ff', lineWidth: 3});
+          drawLandmarks(canvasCtx, landmarks, {color: '#ff2a6d', lineWidth: 1, radius: 4});
+        }
+        
+        const gesture = detectGesture(results.multiHandLandmarks[0]);
+        processGesture(gesture);
+      } else {
+        // No hand detected - stop car
+        if(Date.now() - lastGestureTime > 500) {
+          sendMove(0);
+          document.getElementById('currentGesture').innerText = 'NONE';
+        }
+      }
+      
+      canvasCtx.restore();
+    }
+    
+    function detectGesture(landmarks) {
+      const fingers = countFingers(landmarks);
+      const thumbDirection = getThumbDirection(landmarks);
+      
+      // Closed fist (all fingers down)
+      if(fingers === 0) {
+        return 'STOP';
+      }
+      
+      // One finger up (index)
+      if(fingers === 1 && isFingerUp(landmarks, 8)) {
+        return 'FORWARD';
+      }
+      
+      // Two fingers up (index + middle)
+      if(fingers === 2 && isFingerUp(landmarks, 8) && isFingerUp(landmarks, 12)) {
+        return 'BACKWARD';
+      }
+      
+      // Open palm (all fingers up)
+      if(fingers === 5) {
+        return 'LIGHT';
+      }
+      
+      // Thumb left
+      if(thumbDirection === 'LEFT' && fingers <= 1) {
+        return 'LEFT';  // Remember video is mirrored
+      }
+      
+      // Thumb right
+      if(thumbDirection === 'RIGHT' && fingers <= 1) {
+        return 'RIGHT';
+      }
+      
+      return 'NONE';
+    }
+    
+    function countFingers(landmarks) {
+      let count = 0;
+      
+      // Thumb
+      if(landmarks[4].x < landmarks[3].x - 0.05) count++;
+      
+      // Other fingers
+      const fingerTips = [8, 12, 16, 20];
+      const fingerPips = [6, 10, 14, 18];
+      
+      for(let i = 0; i < fingerTips.length; i++) {
+        if(landmarks[fingerTips[i]].y < landmarks[fingerPips[i]].y) {
+          count++;
+        }
+      }
+      
+      return count;
+    }
+    
+    function isFingerUp(landmarks, tipIndex) {
+      const pipIndex = tipIndex - 2;
+      return landmarks[tipIndex].y < landmarks[pipIndex].y;
+    }
+    
+    function getThumbDirection(landmarks) {
+      const thumbTip = landmarks[4];
+      const thumbBase = landmarks[2];
+      const wrist = landmarks[0];
+      
+      const diffX = thumbTip.x - thumbBase.x;
+      
+      if(diffX > 0.1) {
+        return 'LEFT';  // Remember video is mirrored
+      } else if(diffX < -0.1) {
+        return 'RIGHT';
+      }
+      
+      return 'NONE';
+    }
+    
+    function processGesture(gesture) {
+      const now = Date.now();
+      
+      // Debounce gesture changes
+      if(gesture !== lastGesture && now - lastGestureTime > 300) {
+        lastGesture = gesture;
+        lastGestureTime = now;
+        
+        document.getElementById('currentGesture').innerText = gesture;
+        
+        if(gesture !== 'NONE') {
+          gestureCount++;
+          document.getElementById('gestureCount').innerText = gestureCount;
+        }
+        
+        switch(gesture) {
+          case 'FORWARD':
+            sendMove(1);
+            break;
+          case 'BACKWARD':
+            sendMove(2);
+            break;
+          case 'LEFT':
+            sendMove(3);
+            break;
+          case 'RIGHT':
+            sendMove(4);
+            break;
+          case 'STOP':
+            sendMove(0);
+            break;
+          case 'LIGHT':
+            lightState = !lightState;
+            updateLight(lightState ? 255 : 0);
+            document.querySelector('input[type="range"]:nth-of-type(2)').value = lightState ? 255 : 0;
+            break;
+          case 'NONE':
+            sendMove(0);
+            break;
+        }
+      }
+    }
+    
+    // Voice Recognition Feature
+    function initVoice() {
+      if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+        recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+        recognition.continuous = false;
+        recognition.lang = 'en-US';
+        
+        recognition.onresult = (event) => {
+          const command = event.results[0][0].transcript.toLowerCase();
+          document.getElementById('voiceCommand').innerText = `"${command}"`;
+          processVoiceCommand(command);
+        };
+        
+        recognition.onend = () => {
+          isVoiceListening = false;
+          document.getElementById('voiceBtn').classList.remove('listening');
+          document.getElementById('voiceStatus').innerText = 'Voice Command Ready';
+        };
+      }
+    }
+    
+    function toggleVoice() {
+      if(!recognition) {
+        alert('Voice recognition not supported in this browser');
+        return;
+      }
+      
+      if(isVoiceListening) {
+        recognition.stop();
+      } else {
+        recognition.start();
+        isVoiceListening = true;
+        document.getElementById('voiceBtn').classList.add('listening');
+        document.getElementById('voiceStatus').innerText = 'Listening...';
+        document.getElementById('voiceCommand').innerText = '';
+      }
+    }
+    
+    function processVoiceCommand(cmd) {
+      if(cmd.includes('forward') || cmd.includes('go') || cmd.includes('ahead')) {
+        sendMove(1);
+        setTimeout(() => sendMove(0), 1000);
+      } else if(cmd.includes('back') || cmd.includes('reverse')) {
+        sendMove(2);
+        setTimeout(() => sendMove(0), 1000);
+      } else if(cmd.includes('left')) {
+        sendMove(3);
+        setTimeout(() => sendMove(0), 1000);
+      } else if(cmd.includes('right')) {
+        sendMove(4);
+        setTimeout(() => sendMove(0), 1000);
+      } else if(cmd.includes('stop')) {
+        sendMove(0);
+      } else if(cmd.includes('light on') || cmd.includes('lights on')) {
+        updateLight(255);
+        document.querySelector('input[type="range"]:nth-of-type(2)').value = 255;
+      } else if(cmd.includes('light off') || cmd.includes('lights off')) {
+        updateLight(0);
+        document.querySelector('input[type="range"]:nth-of-type(2)').value = 0;
+      } else if(cmd.includes('speed')) {
+        const match = cmd.match(/\d+/);
+        if(match) {
+          const speed = Math.min(255, parseInt(match[0]));
+          updateSpeed(speed);
+          document.querySelector('input[type="range"]:nth-of-type(1)').value = speed;
+        }
+      }
+    }
+    
+    // Page Navigation
+    function showPage(id) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById('page-' + id).classList.add('active');
+      
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      event.target.closest('.nav-item').classList.add('active');
+    }
+    
+    // Uptime Counter
+    let startTime = Date.now();
+    setInterval(() => {
+      let s = Math.floor((Date.now() - startTime) / 1000);
+      let h = String(Math.floor(s / 3600)).padStart(2, '0');
+      let m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+      let sec = String(s % 60).padStart(2, '0');
+      document.getElementById('uptime').innerText = h + ':' + m + ':' + sec;
+      document.getElementById('sessionTime').innerText = m + ':' + sec;
+    }, 1000);
+    
+    // Splash Screen
+    window.onload = () => {
+      setTimeout(() => { 
+        document.getElementById('splash').style.opacity = '0'; 
+        document.getElementById('app').style.opacity = '1'; 
+        setTimeout(() => document.getElementById('splash').remove(), 1000); 
+      }, 3500);
+      initVoice(); // Keep initVoice isolated for stability
+      setTimeout(connectWS, 4000); // FIX: Delay connection to prevent crash
+    };
+  </script>
+</body>
+</html>
